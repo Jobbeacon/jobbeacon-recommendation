@@ -125,7 +125,7 @@ class RecommendationGraphRepositoryIT {
 
     assertThatThrownBy(() -> repository.personalizedRanking(graphName(), candidate, 10))
         .isInstanceOfSatisfying(ClientException.class,
-            e -> assertThat(e.code()).isEqualTo(RecommendationService.PROCEDURE_FAILED));
+            e -> assertThat(e.code()).isEqualTo(UserJobRanking.PROCEDURE_FAILED));
   }
 
   @Test
@@ -134,7 +134,7 @@ class RecommendationGraphRepositoryIT {
 
     assertThatThrownBy(() -> repository.personalizedRanking("jobbeacon-recommendation-gone", candidate, 10))
         .isInstanceOfSatisfying(ClientException.class,
-            e -> assertThat(e.code()).isEqualTo(RecommendationService.PROCEDURE_FAILED));
+            e -> assertThat(e.code()).isEqualTo(UserJobRanking.PROCEDURE_FAILED));
   }
 
   @Test

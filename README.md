@@ -69,6 +69,10 @@ Service không giữ URL của BE: `BackendClient` là `@FeignClient(name = "${a
 | `GRAPH_REFRESH_INTERVAL` | `PT15M` | Chu kỳ sync và dựng lại projection |
 | `GRAPH_INTERACTION_WINDOW` | `P180D` | Tương tác cũ hơn không còn ảnh hưởng |
 | `GRAPH_BACKFILL_ON_STARTUP` | `true` | Chỉ chạy khi graph chưa có node nào |
+| `RABBITMQ_HOST` | `localhost` | RabbitMQ, nơi gửi event cho notification |
+| `JOB_MATCH_DIGEST_ENABLED` | `true` | Tắt digest gợi ý việc làm hằng ngày |
+| `JOB_MATCH_DIGEST_CRON` | `0 0 8 * * *` | Giờ chạy digest, theo `JOB_MATCH_DIGEST_ZONE` (mặc định `Asia/Ho_Chi_Minh`) |
+| `JOB_MATCH_DIGEST_JOBS` | `10` | Số job tối đa trong một digest |
 | `RECOMMENDATION_POOL_SIZE` | `100` | Số job tối đa trong danh sách gợi ý của một user |
 | `RECOMMENDATION_TITLE_POOL_SIZE` | `50` | Số job tìm theo chức danh (tối đa 200) |
 | `RECOMMENDATION_SEMANTIC_POOL_SIZE` | `100` | Số job gần CV nhất theo nghĩa (tối đa 200) |
@@ -76,6 +80,12 @@ Service không giữ URL của BE: `BackendClient` là `@FeignClient(name = "${a
 | `RECOMMENDATION_GRAPH_WEIGHT` / `RECOMMENDATION_TITLE_WEIGHT` / `RECOMMENDATION_SEMANTIC_WEIGHT` | `1.0` / `2.0` / `2.0` | Trọng số từng nguồn khi gộp; `0` bỏ nguồn đó |
 | `RECOMMENDATION_APPLIED_HIDDEN_FOR` | `P14D` | Ẩn job bao lâu sau khi user bấm ứng tuyển |
 | `RECOMMENDATION_SAMPLING_TEMPERATURE` | `0.5` | Mức xáo trộn mỗi lần tải: `0` = luôn đúng thứ hạng, `1` = chọn theo tỉ lệ điểm, lớn hơn thì gần ngẫu nhiên đều |
+
+## Digest gợi ý việc làm hằng ngày
+
+Mỗi sáng 8h, `JobMatchDigestScheduler` duyệt các user có CV hoặc job đã lưu (`/internal/v1/graph/candidate-ids` của BE). Với mỗi user, `TopPersonalizedJobs` lấy tối đa 10 job cá nhân hoá theo đúng thứ tự điểm: không xáo, không bù job mới nhất, bỏ job đã lưu, đã apply hoặc đã xem. User không có job nào thì bỏ qua. Kết quả được publish thành `JOB_MATCH_DIGEST` (routing key `recommendation.job-match.digest`) lên exchange `jobbeacon.events`. Notification tạo một thông báo in-app kèm một email, đồng thời kiểm tra công tắc bật/tắt của user và chống gửi trùng trong ngày (`digest_key` là ngày gửi).
+
+Code nằm ở `digest/` (lịch, vòng lặp, người nhận, gửi từng user) và `messaging/` (publisher RabbitMQ). Không có kiểm tra job đã từng gửi: cùng một job có thể xuất hiện ở nhiều ngày.
 
 ## Test
 
