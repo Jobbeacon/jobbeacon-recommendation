@@ -355,14 +355,23 @@ class RecommendationServiceTest {
   }
 
   private static ClientException procedureFailed() {
-    return new ClientException(RecommendationService.PROCEDURE_FAILED, "failed");
+    return new ClientException(UserJobRanking.PROCEDURE_FAILED, "failed");
   }
 
   private RecommendationService service(double temperature) {
-    return new RecommendationService(graphRepository, projectionService, interactionRepository, backendClient,
-        new RecommendationProperties(POOL, TITLE_POOL, SEMANTIC_POOL, new RecommendationProperties.Fusion(60, 1, 1, 1),
-            50, temperature, Duration.ofMinutes(15), Duration.ofMinutes(5),
-            Duration.ofDays(14), 20, 0.85));
+    RecommendationProperties properties = properties(temperature);
+    return new RecommendationService(
+        new UserJobRanking(graphRepository, projectionService, backendClient, properties),
+        new UserJobStateReader(backendClient, interactionRepository, properties),
+        new JobCardLoader(backendClient),
+        graphRepository,
+        properties);
+  }
+
+  static RecommendationProperties properties(double temperature) {
+    return new RecommendationProperties(POOL, TITLE_POOL, SEMANTIC_POOL, new RecommendationProperties.Fusion(60, 1, 1, 1),
+        50, temperature, Duration.ofMinutes(15), Duration.ofMinutes(5),
+        Duration.ofDays(14), 20, 0.85);
   }
 
   private void givenRanking(List<ScoredJob> ranked) {

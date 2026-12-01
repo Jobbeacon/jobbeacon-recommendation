@@ -31,6 +31,20 @@ spring:
     encoding: UTF-8
     fallback-to-system-locale: false
 
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    # RabbitEventPublisher waits for the broker's confirm of each event.
+    publisher-confirm-type: simple
+
+  task:
+    scheduling:
+      pool:
+        # The graph refresh and the daily job match digest run on separate threads, so neither delays the other.
+        size: 2
+
   neo4j:
     uri: ${NEO4J_URI:bolt://localhost:7687}
     authentication:
@@ -53,7 +67,7 @@ app:
   cdc:
     enabled: ${GRAPH_CDC_ENABLED:true}
     # The backend database, whose graph_sync_outbox is streamed through a logical replication slot.
-    source-url: ${BACKEND_DB_URL:jdbc:postgresql://localhost:5432/job_platform}
+    source-url: ${BACKEND_DB_URL:jdbc:postgresql://localhost:5433/job_platform}
     source-username: ${BACKEND_DB_USERNAME:postgres}
     source-password: ${BACKEND_DB_PASSWORD:postgres}
     slot-name: ${GRAPH_CDC_SLOT_NAME:jobbeacon_graph}
@@ -85,6 +99,19 @@ app:
     applied-hidden-for: ${RECOMMENDATION_APPLIED_HIDDEN_FOR:P14D}
     max-iterations: 20
     damping-factor: 0.85
+  rabbitmq:
+    events:
+      # Shared topic exchange; Jobbeacon-notification binds its queue to the routing keys it handles.
+      exchange: ${EVENTS_EXCHANGE:jobbeacon.events}
+  job-match-digest:
+    enabled: ${JOB_MATCH_DIGEST_ENABLED:true}
+    # Spring cron (second minute hour day month weekday), in the zone below.
+    cron: ${JOB_MATCH_DIGEST_CRON:0 */2 * * * *}
+    zone: ${JOB_MATCH_DIGEST_ZONE:Asia/Ho_Chi_Minh}
+    # Most jobs in one digest; a user with fewer personalized jobs gets fewer, a user with none gets no digest.
+    jobs-per-digest: ${JOB_MATCH_DIGEST_JOBS:10}
+    # How many recipient ids are read from the backend per call.
+    recipient-page-size: ${JOB_MATCH_DIGEST_PAGE_SIZE:500}
 
 server:
   port: ${PORT:8083}
